@@ -1,0 +1,5 @@
+PUF Path,Field name,Data type,Required,Min,Max,Allowed values,Notes
+/Invoice/ID,Invoice number,string,Yes,,,,Unique identifier assigned by source
+/Invoice/IssueDate,Issue date,date,Yes,,,,ISO date YYYY-MM-DD
+/Invoice/Currency,Currency code,currency,Yes,,,INR|USD|EUR,Confirm supported currencies
+/Invoice/Total,Invoice total,decimal,Yes,0,,,

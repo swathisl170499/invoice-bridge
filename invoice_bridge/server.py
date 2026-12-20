@@ -8,8 +8,8 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
-from . import exports
-from .ai import ai_available, suggest_with_ai
+from . import exports, studio
+from .ai import ai_available, suggest_with_ai, suggest_business_rules
 from .mapping import (FIELDS, LINE_FIELDS, LINE_ALIASES, flatten_keys, read_document,
                       suggest, transform)
 from .store import Store
@@ -64,6 +64,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, {"stats": self.server.store.stats(),
                     "invoices": self.server.store.list_invoices(), "fields": FIELDS,
                     "line_fields": LINE_FIELDS, "ai_available": ai_available()})
+            if path == "/api/studio/example":
+                return self.reply(200, studio.example())
             if path == "/api/example":
                 return self.reply(200, {"name": "invoices.csv", "kind": "csv",
                     "content": (ROOT / "examples/invoices.csv").read_text()})
@@ -78,7 +80,7 @@ class Handler(BaseHTTPRequestHandler):
                 if fmt == "json":
                     return self.reply(200, invoice, filename=f"invoice-{int(parts[2])}.json")
                 raise KeyError("Unknown format")
-            files = {"/": "index.html", "/app.js": "app.js", "/styles.css": "styles.css"}
+            files = {"/": "index.html", "/app.js": "app.js", "/studio.js": "studio.js", "/styles.css": "styles.css"}
             if path not in files:
                 raise KeyError("Not found")
             file = ROOT / "web" / files[path]
@@ -103,6 +105,17 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(body, dict):
                 raise ValueError("Expected a JSON object.")
             path = urlparse(self.path).path
+            if path == "/api/studio/requirements":
+                return self.reply(200, studio.read_requirements(body["kind"], body["content"]))
+            if path == "/api/studio/ai":
+                return self.reply(200, {"rules": suggest_business_rules(body["rules"])})
+            if path == "/api/studio/validate":
+                return self.reply(200, studio.validate_xml(body["xml"], body["rules"], body.get("xsd")))
+            if path == "/api/studio/pdf":
+                rules = studio.check_rules(body["rules"])
+                report = studio.validate_xml(body["xml"], rules, body.get("xsd")) if body.get("xml") else None
+                return self.reply(200, studio.specification_pdf(body.get("name", "Source system"), rules, report),
+                                  "application/pdf", "source-validation-specification.pdf")
             if path == "/api/inspect":
                 return self.reply(200, inspect_document(body["content"], body["kind"]))
             if path == "/api/ai-suggest":

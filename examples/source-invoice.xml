@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice>
+  <ID>INV-DEMO-001</ID>
+  <IssueDate>2026-12-12</IssueDate>
+  <Currency>INR</Currency>
+  <Total>38940.00</Total>
+</Invoice>

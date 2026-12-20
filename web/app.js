@@ -15,7 +15,7 @@ const paths = {
 const icon = name => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+(paths[name]||'')+'</svg>';
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = s => document.querySelector(s);
-const labels = {overview:"Overview",import:"Import & map",invoices:"Invoices",guide:"Integration guide"};
+const labels = {overview:"Overview",import:"Import & map",invoices:"Invoices",guide:"Integration guide",studio:"Mapping studio"};
 let state = {invoices:[],stats:{},fields:[],line_fields:[],ai_available:false};
 let view = "overview", draft = null, stage = 1, preview = null, search = "";
 let toastTimer;
@@ -88,7 +88,7 @@ function guide(){
  '<section class="card panel"><h2>AI-assisted mapping</h2><p class="muted">Set INVOICE_AI_URL, INVOICE_AI_MODEL and optionally INVOICE_AI_KEY before starting the server. The configured OpenAI-compatible endpoint receives field names only when you select Suggest with AI. Review all suggestions.</p><div class="notice">UBL XML is a basic export. Check jurisdiction-specific mandates and validate against the required schema and business rules before submission.</div></section>';
 }
 function render(){
- $("#main").innerHTML=view==="overview"?overview():view==="invoices"?invoices():view==="guide"?guide():stage===1?sourceView():stage===2?mappingView():previewView();
+ $("#main").innerHTML=view==="overview"?overview():view==="invoices"?invoices():view==="guide"?guide():view==="studio"?studioView():stage===1?sourceView():stage===2?mappingView():previewView();
  if(view==="import"&&stage===1)bindDrop();
 }
 function bindDrop(){

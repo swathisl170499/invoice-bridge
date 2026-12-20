@@ -5,6 +5,9 @@ description = "Local-first e-invoicing mapping and export workspace"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+validation = ["lxml>=5,<7"]
+
 [project.scripts]
 invoice-bridge = "invoice_bridge.server:main"
 invoice-bridge-etl = "invoice_bridge.etl:main"

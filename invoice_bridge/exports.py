@@ -30,6 +30,13 @@ def pdf(invoice):
         text.append(f"    {qty} x {price} {currency}   Tax {rate}%   Net {money(qty * price)}")
     text.extend(["", f"Net: {totals['net']} {currency}", f"Tax: {totals['tax']} {currency}",
                  f"TOTAL: {totals['gross']} {currency}"])
+    return text_pdf(text)
+
+
+def text_pdf(text):
+    """Render plain text lines to a portable, paginated PDF."""
+    import textwrap
+    text = [part for line in text for part in (textwrap.wrap(str(line), 82) or [""])]
     pages = [text[i:i+48] for i in range(0, len(text), 48)]
     objects = [b"<< /Type /Catalog /Pages 2 0 R >>", b"",
                b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
