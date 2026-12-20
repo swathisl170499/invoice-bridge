@@ -1,0 +1,17 @@
+[project]
+name = "invoice-bridge"
+version = "1.0.0"
+description = "Local-first e-invoicing mapping and export workspace"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+invoice-bridge = "invoice_bridge.server:main"
+invoice-bridge-etl = "invoice_bridge.etl:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["invoice_bridge"]

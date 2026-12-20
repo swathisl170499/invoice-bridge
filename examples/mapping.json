@@ -1,0 +1,12 @@
+{
+  "mapping": {
+    "invoice_number": "invoice_number", "issue_date": "issue_date",
+    "due_date": "due_date", "currency": "currency",
+    "seller.name": "seller_name", "seller.tax_id": "seller_tax_id",
+    "buyer.name": "buyer_name", "buyer.tax_id": "buyer_tax_id"
+  },
+  "line_mapping": {
+    "description": "description", "quantity": "quantity",
+    "unit_price": "unit_price", "tax_rate": "tax_rate"
+  }
+}

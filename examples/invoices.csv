@@ -1,0 +1,4 @@
+invoice_number,issue_date,due_date,currency,seller_name,seller_tax_id,buyer_name,buyer_tax_id,description,quantity,unit_price,tax_rate
+INV-2026-001,2026-12-12,2027-01-12,INR,Northstar Systems,DEMO-SELLER,Atlas Analytics,DEMO-BUYER,Cloud analytics subscription,2,12500,18
+INV-2026-001,2026-12-12,2027-01-12,INR,Northstar Systems,DEMO-SELLER,Atlas Analytics,DEMO-BUYER,Implementation services,1,8000,18
+INV-2026-002,2026-12-14,2027-01-14,INR,Northstar Systems,DEMO-SELLER,Meridian Labs,DEMO-BUYER-2,Data processing,3,4200,18
