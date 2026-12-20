@@ -1,0 +1,5 @@
+PUF Path,Field name,Data type,Required,Min,Max,Allowed values,Notes
+/ubl:Invoice/cbc:ID,Invoice number,string,Yes,,,,Source invoice identifier
+/ubl:Invoice/cbc:IssueDate,Issue date,date,Yes,,,,ISO date
+/ubl:Invoice/cbc:DocumentCurrencyCode,Currency code,currency,Yes,,,INR|EUR|USD,Confirm allowed currencies
+/ubl:Invoice/cac:LegalMonetaryTotal/cbc:PayableAmount,Amount due,decimal,Yes,0,,,Nonnegative payable amount

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="740" viewBox="0 0 1200 740" role="img" aria-labelledby="title desc">
+<title id="title">Invoice Bridge production architecture</title>
+<desc id="desc">Operators use an HTTPS ingress to access the release console and authenticated API. The API stores revisions, runs and artifacts in SQLite and invokes optional pinned Peppol validators. An outbox worker sends failure alerts through OCI Email Delivery.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#7185a4"/></marker></defs>
+<rect width="1200" height="740" fill="#f3f6fb"/>
+<rect width="1200" height="90" fill="#142741"/>
+<text x="36" y="40" fill="#fff" font-family="Arial,sans-serif" font-size="25" font-weight="bold">Invoice Bridge</text>
+<text x="36" y="65" fill="#b8cae6" font-family="Arial,sans-serif" font-size="14">Production deployment architecture · single-node persistence</text>
+<g font-family="Arial,sans-serif">
+<g fill="#fff" stroke="#cad5e4" stroke-width="1.5">
+<rect x="36" y="142" width="198" height="85" rx="12"/>
+<rect x="36" y="270" width="198" height="85" rx="12"/>
+<rect x="285" y="197" width="190" height="100" rx="12"/>
+<rect x="535" y="145" width="260" height="110" rx="12"/>
+<rect x="535" y="310" width="260" height="100" rx="12"/>
+<rect x="535" y="465" width="260" height="85" rx="12"/>
+<rect x="950" y="145" width="212" height="110" rx="12"/>
+<rect x="950" y="310" width="212" height="100" rx="12"/>
+<rect x="950" y="465" width="212" height="85" rx="12"/>
+</g>
+<rect x="508" y="112" width="315" height="465" rx="17" fill="none" stroke="#91a9cf" stroke-dasharray="6 5"/>
+<g fill="#183354" font-size="17" font-weight="bold">
+<text x="54" y="172">Business operator</text><text x="54" y="300">Source system</text>
+<text x="305" y="229">HTTPS ingress</text><text x="553" y="176">Release console</text>
+<text x="553" y="342">Authenticated API</text><text x="553" y="494">Outbox worker</text>
+<text x="969" y="176">SQLite volume</text><text x="969" y="342">Peppol validator</text>
+<text x="969" y="494">OCI Email Delivery</text>
+</g>
+<g fill="#516681" font-size="13">
+<text x="54" y="196">Browser session</text><text x="54" y="324">Bearer API client</text>
+<text x="305" y="253">TLS termination</text><text x="305" y="273">Managed load balancer</text>
+<text x="553" y="201">Static UI and editors</text><text x="553" y="220">Session cookie</text>
+<text x="553" y="365">Roles · release gates</text><text x="553" y="385">Validation · PDF · models</text>
+<text x="553" y="519">Leased retry queue</text>
+<text x="969" y="201">Revisions · runs</text><text x="969" y="220">Artifacts · audit · outbox</text>
+<text x="969" y="365">Pinned XSD + XSLT</text><text x="969" y="385">Saxon / SVRL</text>
+<text x="969" y="519">SMTP STARTTLS</text>
+</g>
+<g fill="none" stroke="#7185a4" stroke-width="2" marker-end="url(#arrow)">
+<path d="M234 184H260V223H285"/><path d="M234 312H260V273H285"/>
+<path d="M475 230H505V200H535"/><path d="M475 270H510V360H535"/>
+<path d="M665 255V310"/><path d="M795 340H860V200H950"/>
+<path d="M795 365H950"/><path d="M950 235H900V508H795"/>
+<path d="M795 508H950"/>
+</g>
+<rect x="36" y="612" width="1126" height="87" rx="12" fill="#e5edf9"/>
+<text x="56" y="641" fill="#183354" font-size="16" font-weight="bold">Release gate</text>
+<text x="56" y="667" fill="#516681" font-size="15">Immutable revision → positive and negative scenarios → independent approval → validated artifacts</text>
+<text x="56" y="687" fill="#516681" font-size="13">External invoice delivery requires a separately contracted access point. Alerts contain reference IDs only.</text>
+</g></svg>

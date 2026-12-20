@@ -210,7 +210,8 @@ def validate_xml(xml, rules, xsd=None):
         return {"well_formed":False,"checks":[],"schema":{"status":"not run","detail":"XML parsing failed."},
                 "passed":False,"error":str(exc)}
     raw = xml.encode() if isinstance(xml,str) else xml
-    namespaces = {}
+    from .catalog import NAMESPACES
+    namespaces = dict(NAMESPACES)
     for _, (prefix, uri) in ET.iterparse(io.BytesIO(raw), events=("start-ns",)):
         if prefix:
             namespaces[prefix] = uri
@@ -275,6 +276,11 @@ def specification_pdf(name, rules, report=None):
         lines.extend(["XML well-formedness: " + ("PASS" if report["well_formed"] else "FAIL"), "Overall: " + ("PASS" if report["passed"] else "FAIL"),
                       "XSD: " + report["schema"]["status"] + " - " + report["schema"]["detail"]])
         if report.get("error"): lines.append(report["error"])
+        if report.get("peppol"):
+            p = report["peppol"]
+            lines.append("Peppol: " + ("PASS" if p["passed"] else "FAIL") + " | Release: " + p["release"])
+            for finding in p["findings"]:
+                lines.append(f"{finding.get('id','')} {finding['severity']}: {finding['message']}")
         for check in report["checks"]:
             lines.append(f"{check['field']} | {check['status']} | Matches: {check['count']} | " + "; ".join(check["issues"]))
     else:

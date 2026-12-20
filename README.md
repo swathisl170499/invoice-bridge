@@ -1,83 +1,134 @@
 # Invoice Bridge
 
-A local-first e-invoicing workspace for mapping source-system records into a canonical invoice model. It includes a browser UI, Python HTTP backend, SQLite persistence, batch ETL, validation, and PDF / JSON / basic UBL XML exports.
+An authenticated e-invoicing release workspace for source-system mappings, scenario testing, validation and artifact generation. The service is designed for a **single-node deployment with persistent storage**. Review the deployment and compliance boundaries before using real invoices.
 
-## Mapping studio
+![Invoice Bridge architecture](docs/architecture.svg)
 
-Use **Mapping studio** to prepare a source-system validation specification.
+## Release console
 
-1. Upload an XLSX workbook or CSV with **PUF Path** and **Field name** headers. The first worksheet is read. Optional headers are **Data type**, **Required**, **Min**, **Max**, **Allowed values** and **Notes**.
-2. Expand each field to review the proposed type, required flag, numeric bounds, allowed values and business notes. Allowed values use the `|` separator. Local proposals are inferred from field names when the workbook omits constraints.
-3. Upload a UTF-8 sample XML and run checks. The validator checks well-formedness, required values, supported types, numeric bounds and allowed values. Paths use absolute element names such as `/Invoice/ID` or `/p:Invoice/p:ID/@scheme`. Prefixes must be declared in the sample XML. Unprefixed names match by local name.
-4. Optionally upload a standalone XSD for schema validation. Install the optional dependency first with `python -m pip install -e ".[validation]"`. XSD imports and includes are disabled. Without an XSD, the report explicitly marks schema validation as not run.
-5. Download the PDF specification for business and source-system review. It includes the reviewed rules, current XML check evidence when a sample is loaded, and approval lines. PDF generation re-runs the checks. The app does not send the PDF to an external system.
+- **Mapping design** — import XLSX/CSV requirements, edit field rules, and map source JSON fields to XML paths. The example includes one-level repeated line items and attributes.
+- **Scenario engine** — save immutable revisions, execute positive and negative XML scenarios, and require a separate approver before building.
+- **Build pipeline** — transform source JSON or accept XML, validate it, and store XML, validation evidence and a PDF specification. A reconciled, supported UBL invoice also produces an invoice PDF.
+- **Peppol reference catalog** — browse curated UBL business-term paths and linked national rules for DE, SE and NO. These are reference paths. Your ERP/PUF paths must come from your source-system mapping.
+- **Optional Peppol validation** — execute pinned, operator-provisioned UBL XSD and EN 16931 / Peppol XSLT artifacts through Saxon. Custom validation alone does not establish Peppol compliance.
+- **Prediction lab** — train a per-currency median/MAD amount baseline, report holdout MAE and score observations for human review.
+- **Operations** — role-based access, signed browser sessions, CSRF origin checks, audit events, idempotent builds and a durable email outbox with retry.
 
-Try **Load example** for a sample workflow. Example files are in `examples/requirements.csv` and `examples/source-invoice.xml`.
+## Run locally
 
-When an AI provider is configured, **Propose rules with AI** sends field names and PUF paths to that provider. It does not send XML values. AI proposals can change types and required flags, so review them before handoff. Use an approved provider for sensitive field names.
-
-The checks operate on all values matched by each path. They do not enforce per-parent cardinality, cross-field business rules or jurisdiction-specific compliance. Notes are guidance for the source owner, not executable rules. Workbook formulas are not executed. Review inferred rules and any regulatory requirements with the source owner.
-
-## Start
-
-Requires Python 3.11 or newer. No runtime packages are required.
+Python 3.11+ and Node.js for JavaScript checks are required. Java is needed only for the optional Peppol validator.
 
 ```bash
-python run.py
+python -m venv .venv
+# Activate the environment for your shell.
+python -m pip install -e '.[production,test]'
+python scripts/dev.py
 ```
 
-Open http://127.0.0.1:8000. The first start seeds two clearly marked example invoices. Use `--no-seed` for an empty workspace, `--port 8080` to change the port, or `--db /path/to/workspace.sqlite` to select storage.
+Open **http://127.0.0.1:8000**. The development launcher prints temporary operator, reviewer and admin keys to the terminal. Sign in with the operator key. This launcher binds to loopback and uses HTTP solely for local development.
 
-## Workflow
+### Try a complete release
 
-1. Select **Import & map** and upload CSV or JSON, or try the bundled example.
-2. Review suggested field matches. Optionally upload a mapping document in JSON or CSV.
-3. Preview validation and calculated totals, then save the batch. Invalid records are retained for review and cannot be exported as PDF or XML.
-4. Open an invoice in the register to download JSON, PDF or UBL XML.
+1. Select **Load example**. Review the rules, source mapping and two scenarios.
+2. Save a new revision and run its scenarios.
+3. Sign out and sign in with the reviewer key. Select the revision and approve it.
+4. Sign back in as the operator. Choose **Source JSON**, generate a new idempotency key and run the build.
+5. Download the generated XML, invoice PDF, specification PDF and validation report from build history.
 
-CSV uses one row per line item. Rows with the same invoice number are grouped and must have consistent header values. JSON accepts a record, an array of records, or an object with a `records` array. Nested line arrays are supported. See `examples/` for working source and mapping files.
+The bundled UBL example is a **custom-profile demonstration**, not a certified Peppol invoice. The example source is in `examples/source-data.json` and the mapping in `examples/source-mapping.json`.
 
-### Mapping documents
+## Requirements and mappings
 
-JSON mappings contain `mapping` for invoice fields and `line_mapping` for line fields. Values are source paths, including dotted paths for nested objects. For CSV mapping documents use `target,source` headers, with line targets prefixed by `lines.` such as `lines.quantity,qty`. Supported invoice fields are invoice_number, issue_date, due_date, currency, seller.name, seller.tax_id, buyer.name, buyer.tax_id and lines. Line fields are description, quantity, unit_price and tax_rate. Dates use ISO YYYY-MM-DD and tax rates are percentages.
+XLSX imports read the first worksheet. CSV and XLSX require **PUF Path** and **Field name** headers. Optional columns are **Data type**, **Required**, **Min**, **Max**, **Allowed values** and **Notes**. Use `|` to separate allowed values. Review inferred rules before approval.
 
-### Database ETL
+Source mappings are ordered JSON entries. Each entry has a target `path` and either a dotted `source` path or a scalar `value`. For repeated groups, use `[]` in the source path and the same `repeat` target for every field in the group.
 
-Read a source SQLite table in read-only mode and persist the result:
+```json
+[
+  {"path":"/ubl:Invoice/cbc:ID","source":"invoice_id"},
+  {"path":"/ubl:Invoice/cac:InvoiceLine/cbc:InvoicedQuantity",
+   "source":"lines[].quantity","repeat":"/ubl:Invoice/cac:InvoiceLine"}
+]
+```
+
+Paths support `ubl`, `cbc`, `cac`, unprefixed names and terminal `@attribute` segments. Mapping order determines XML element order. Review the full example for required UBL ordering and currency attributes. One level of repetition is supported.
+
+## Production configuration
+
+Copy `.env.example` to `.env` and replace every placeholder with independent, random secrets. Never commit the file. Set `INVOICE_ORIGIN` to the exact HTTPS origin exposed by your ingress. Configure at least one operator and a separate approver. Tokens must contain at least 32 characters. Admins can audit and approve, and cannot approve their own revisions.
+
+| Setting | Purpose |
+|---|---|
+| `INVOICE_ORIGIN` | Public HTTPS origin for browser CSRF checks |
+| `INVOICE_SESSION_SECRET` | HMAC session signing secret |
+| `INVOICE_API_KEYS` | JSON map of named principals to role and token |
+| `INVOICE_DB` | SQLite database on persistent local storage |
+| `SMTP_HOST`, `SMTP_PORT` | SMTP STARTTLS endpoint, normally port 587 |
+| `SMTP_USER`, `SMTP_PASSWORD` | OCI Email Delivery SMTP credentials |
+| `ALERT_FROM`, `ALERT_TO` | Approved sender and operations recipient |
 
 ```bash
-python -m invoice_bridge.etl --source source.sqlite --table invoice_rows \
-  --mapping examples/mapping.json --db data/invoices.sqlite
+docker compose build
+docker compose up -d api
+# After configuring SMTP credentials:
+docker compose --profile alerts up -d
 ```
 
-The table must exist and contain at most 10,000 rows. The importer uses the same transformation and validation logic as uploads. Other databases can export CSV or JSON, or integrate through the HTTP endpoints.
+Compose binds the API to loopback. Terminate TLS at a trusted reverse proxy or managed load balancer and forward to the service. The container runs as a non-root user. Configure resource limits, encrypted storage, network restrictions, secret management, backup and restore, monitoring, and an identity integration appropriate to your organization.
 
-### Optional AI mapping
+### OCI deployment
 
-Local suggestions use deterministic field-name matching and require no model. To enable model-assisted suggestions, set these environment variables before starting:
+The Docker image is OCI-compatible. Use the **Publish OCI image** GitHub Actions workflow manually to push a commit-tagged image to GHCR, or build and push it to OCI Container Registry using your authorized registry credentials. See [OCI registry concepts](https://docs.oracle.com/en-us/iaas/Content/Registry/Concepts/registryconcepts.htm).
 
-```bash
-export INVOICE_AI_URL=https://your-provider.example/v1
-export INVOICE_AI_MODEL=your-model
-# Optional, when required by your provider
-export INVOICE_AI_KEY=your-api-key
-python run.py
+For this SQLite deployment, run the API and optional alert worker on one OCI Compute host with an encrypted local block volume mounted at `/data`. Place an HTTPS load balancer in front of the host. Restrict inbound access to the load balancer and outbound access to approved SMTP endpoints. OCI Container Instances can run the image, but ephemeral storage and shared network filesystems are unsuitable for this SQLite WAL design. Use a managed transactional database and a shared artifact store before scaling to multiple hosts.
+
+Configure an approved sender and SMTP credentials in [OCI Email Delivery](https://docs.oracle.com/en-us/iaas/Content/Email/Concepts/setting-up-email-submission.htm). Failure alerts contain event and reference IDs only. Delivery is at least once, with exponential retry. Monitor pending outbox entries and worker health.
+
+## Official Peppol validation
+
+The catalog links to the [UBL syntax tree](https://docs.peppol.eu/poacc/billing/3.0/syntax/ubl-invoice/tree/), [national rule methodology](https://docs.peppol.eu/poacc/billing/3.0/national-rules/) and individual country rules. Rules depend on the release and applicable countries. The catalog is a curated starting point and does not automatically track every country.
+
+Obtain the matching official validation artifacts from [OpenPeppol releases](https://github.com/OpenPEPPOL/peppol-bis-invoice-3/releases) and the [EN 16931 validation releases](https://github.com/ConnectingEurope/eInvoicing-EN16931/releases). Prepare the UBL schema and dependencies plus matching compiled XSLT stylesheets for EN 16931 and Peppol, and a compatible Saxon-HE JAR. Verify the release and provenance independently.
+
+Place the files in a read-only bundle. Its `manifest.json` has this shape.
+
+```json
+{
+  "release": "approved-release-id",
+  "saxon_jar": "saxon/saxon-he.jar",
+  "ubl_xsd": "ubl/maindoc/UBL-Invoice-2.1.xsd",
+  "stylesheets": ["rules/en16931.xsl", "rules/peppol.xsl"],
+  "sha256": {
+    "saxon/saxon-he.jar": "<sha256>",
+    "ubl/maindoc/UBL-Invoice-2.1.xsd": "<sha256>",
+    "rules/en16931.xsl": "<sha256>",
+    "rules/peppol.xsl": "<sha256>"
+  }
+}
 ```
 
-The URL must support OpenAI-compatible `/chat/completions`. Selecting **Suggest with AI** sends source field names and target field names to the configured provider. It does not send invoice values. Field names may themselves be sensitive, so configure an approved endpoint. Suggestions are constrained to known source names and must be reviewed. The application never automatically submits invoices to tax authorities.
+Include every imported schema dependency in `sha256`. Set `PEPPOL_BUNDLE_DIR` and `PEPPOL_MANIFEST_SHA256` to the bundle directory and independently verified manifest hash. Mount the bundle read-only and provide Java in the runtime. The service verifies pinned files before use. Select **Peppol BIS 3** in the release editor. The validator executes XSD and both stylesheets and records SVRL findings. Fatal findings block builds. No official artifacts are bundled or downloaded automatically.
 
-## Architecture
+## API
 
-- `web/` — responsive, dependency-free browser workspace.
-- `invoice_bridge/server.py` — local HTTP routes, input limits and static assets.
-- `invoice_bridge/mapping.py` — shared ingestion, mapping, validation and decimal calculations.
-- `invoice_bridge/store.py` — parameterized SQLite persistence.
-- `invoice_bridge/etl.py` — read-only source database batch importer.
-- `invoice_bridge/studio.py` — workbook ingestion, proposed rules, XML checks and specification PDFs.
-- `web/studio.js` — mapping studio review and handoff UI.
-- `invoice_bridge/ai.py` — opt-in model-assisted mapping adapter.
-- `invoice_bridge/exports.py` — portable PDF and basic UBL XML exporters.
-- `tests/` — transformation, storage and export tests.
+Use `Authorization: Bearer <principal-token>` for service clients. Browser sessions use secure, HTTP-only, same-site cookies. Cookie-authenticated writes require the configured Origin.
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/catalog?country=DE` | Reference terms and national links |
+| `POST /api/studio/requirements` | Parse XLSX base64 or CSV content |
+| `POST /api/specs` | Create immutable revision with rules, cases and mapping |
+| `POST /api/specs/{id}/test` | Run scenario suite |
+| `POST /api/specs/{id}/approve` | Independent approval |
+| `POST /api/specs/{id}/transform` | Preview source JSON to XML |
+| `POST /api/builds` | Build with spec_id, idempotency_key and source or xml |
+| `GET /api/builds/{id}/files/{name}` | Download artifact |
+| `POST /api/models` | Train amount baseline from observations |
+| `POST /api/models/{id}/score` | Score amount and currency |
+| `GET /api/audit`, `GET /api/alerts` | Admin audit and outbox status |
+| `GET /health/live`, `GET /health/ready` | Health probes |
+
+Builds are stored locally. External Peppol transmission requires an accredited access-point integration and is outside this service. The PDF renderer supports Latin-1 and a limited reconciled UBL subset. Complex discounts, charges, prepayments and rounding are rejected for invoice PDF rendering. Non-UBL source XML receives a specification PDF.
 
 ## Verification
 
@@ -85,12 +136,11 @@ The URL must support OpenAI-compatible `/chat/completions`. Selecting **Suggest 
 python -m unittest discover -s tests -v
 node --check web/app.js
 node --check web/studio.js
+node --check web/production.js
 ```
 
-CI runs the tests on Python 3.11–3.13.
+CI runs the tests and builds the container. The tests exercise authorization, scenario gates, independent approval, source transformation, idempotency, PDF output, model scoring and alert queue processing. Test the official Peppol bundle against its release fixtures and your jurisdiction's requirements before go-live.
 
-## Deployment and compliance
+## Operational boundaries
 
-This is a local development application. It binds to loopback by default and has no user authentication, tenant isolation or production deployment controls. Do not expose it directly to the internet. For production, add authentication and authorization, TLS, encrypted storage, retention controls, audit logging, backups and appropriate operational monitoring.
-
-PDF output uses built-in Helvetica with Latin-1 character support. Add embedded fonts for other scripts. UBL output is a basic Invoice document and is not certified for any jurisdiction, Peppol, EN 16931 or Indian GST e-invoicing. Production submission requires the applicable schema, business-rule validation, tax identifiers, signing and government or network integration. Tax calculations use per-line two-decimal half-up rounding; confirm the required rules for your jurisdiction. Repeated imports create new runs and may duplicate invoices.
+The database, audit records and artifacts contain sensitive data. Apply retention, encryption and access controls. Rotate tokens and the session secret through your secret manager. Audit records are application-level records and need an external tamper-resistant sink for regulated deployments. SQLite is intended for one host. The application needs a security review, load testing, disaster-recovery testing and organizational approval before a production rollout. No cloud resources or external invoice deliveries are provisioned by this repository.

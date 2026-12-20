@@ -1,0 +1,111 @@
+[
+  {
+    "path": "/ubl:Invoice/cbc:ID",
+    "source": "invoice_id"
+  },
+  {
+    "path": "/ubl:Invoice/cbc:IssueDate",
+    "source": "issue_date"
+  },
+  {
+    "path": "/ubl:Invoice/cbc:InvoiceTypeCode",
+    "value": "380"
+  },
+  {
+    "path": "/ubl:Invoice/cbc:DocumentCurrencyCode",
+    "source": "currency"
+  },
+  {
+    "path": "/ubl:Invoice/cac:AccountingSupplierParty/cac:Party/cac:PartyLegalEntity/cbc:RegistrationName",
+    "source": "seller"
+  },
+  {
+    "path": "/ubl:Invoice/cac:AccountingCustomerParty/cac:Party/cac:PartyLegalEntity/cbc:RegistrationName",
+    "source": "buyer"
+  },
+  {
+    "path": "/ubl:Invoice/cac:TaxTotal/cbc:TaxAmount",
+    "source": "tax"
+  },
+  {
+    "path": "/ubl:Invoice/cac:TaxTotal/cbc:TaxAmount/@currencyID",
+    "source": "currency"
+  },
+  {
+    "path": "/ubl:Invoice/cac:LegalMonetaryTotal/cbc:LineExtensionAmount",
+    "source": "net"
+  },
+  {
+    "path": "/ubl:Invoice/cac:LegalMonetaryTotal/cbc:LineExtensionAmount/@currencyID",
+    "source": "currency"
+  },
+  {
+    "path": "/ubl:Invoice/cac:LegalMonetaryTotal/cbc:TaxExclusiveAmount",
+    "source": "net"
+  },
+  {
+    "path": "/ubl:Invoice/cac:LegalMonetaryTotal/cbc:TaxExclusiveAmount/@currencyID",
+    "source": "currency"
+  },
+  {
+    "path": "/ubl:Invoice/cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount",
+    "source": "gross"
+  },
+  {
+    "path": "/ubl:Invoice/cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount/@currencyID",
+    "source": "currency"
+  },
+  {
+    "path": "/ubl:Invoice/cac:LegalMonetaryTotal/cbc:PayableAmount",
+    "source": "gross"
+  },
+  {
+    "path": "/ubl:Invoice/cac:LegalMonetaryTotal/cbc:PayableAmount/@currencyID",
+    "source": "currency"
+  },
+  {
+    "path": "/ubl:Invoice/cac:InvoiceLine/cbc:ID",
+    "source": "lines[].id",
+    "repeat": "/ubl:Invoice/cac:InvoiceLine"
+  },
+  {
+    "path": "/ubl:Invoice/cac:InvoiceLine/cbc:InvoicedQuantity",
+    "source": "lines[].quantity",
+    "repeat": "/ubl:Invoice/cac:InvoiceLine"
+  },
+  {
+    "path": "/ubl:Invoice/cac:InvoiceLine/cbc:LineExtensionAmount",
+    "source": "lines[].net",
+    "repeat": "/ubl:Invoice/cac:InvoiceLine"
+  },
+  {
+    "path": "/ubl:Invoice/cac:InvoiceLine/cbc:LineExtensionAmount/@currencyID",
+    "source": "lines[].currency",
+    "repeat": "/ubl:Invoice/cac:InvoiceLine"
+  },
+  {
+    "path": "/ubl:Invoice/cac:InvoiceLine/cac:Item/cbc:Name",
+    "source": "lines[].name",
+    "repeat": "/ubl:Invoice/cac:InvoiceLine"
+  },
+  {
+    "path": "/ubl:Invoice/cac:InvoiceLine/cac:Item/cac:ClassifiedTaxCategory/cbc:ID",
+    "source": "lines[].category",
+    "repeat": "/ubl:Invoice/cac:InvoiceLine"
+  },
+  {
+    "path": "/ubl:Invoice/cac:InvoiceLine/cac:Item/cac:ClassifiedTaxCategory/cbc:Percent",
+    "source": "lines[].tax_rate",
+    "repeat": "/ubl:Invoice/cac:InvoiceLine"
+  },
+  {
+    "path": "/ubl:Invoice/cac:InvoiceLine/cac:Price/cbc:PriceAmount",
+    "source": "lines[].price",
+    "repeat": "/ubl:Invoice/cac:InvoiceLine"
+  },
+  {
+    "path": "/ubl:Invoice/cac:InvoiceLine/cac:Price/cbc:PriceAmount/@currencyID",
+    "source": "lines[].currency",
+    "repeat": "/ubl:Invoice/cac:InvoiceLine"
+  }
+]

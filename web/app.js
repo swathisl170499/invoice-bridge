@@ -15,14 +15,14 @@ const paths = {
 const icon = name => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">'+(paths[name]||'')+'</svg>';
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = s => document.querySelector(s);
-const labels = {overview:"Overview",import:"Import & map",invoices:"Invoices",guide:"Integration guide",studio:"Mapping studio"};
+const labels = {overview:"Overview",import:"Import & map",invoices:"Invoices",guide:"Integration guide",studio:"Mapping studio",operations:"Release console"};
 let state = {invoices:[],stats:{},fields:[],line_fields:[],ai_available:false};
 let view = "overview", draft = null, stage = 1, preview = null, search = "";
 let toastTimer;
 function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3500);}
 async function api(path, body){
  const res=await fetch(path,body===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
- const data=await res.json();if(!res.ok)throw Error(data.error||"Request failed");return data;
+ const data=await res.json();if(!res.ok)throw Error(data.error||data.detail||"Request failed");return data;
 }
 async function refresh(){state=await api("/api/state");}
 function navigate(next){
@@ -88,7 +88,7 @@ function guide(){
  '<section class="card panel"><h2>AI-assisted mapping</h2><p class="muted">Set INVOICE_AI_URL, INVOICE_AI_MODEL and optionally INVOICE_AI_KEY before starting the server. The configured OpenAI-compatible endpoint receives field names only when you select Suggest with AI. Review all suggestions.</p><div class="notice">UBL XML is a basic export. Check jurisdiction-specific mandates and validate against the required schema and business rules before submission.</div></section>';
 }
 function render(){
- $("#main").innerHTML=view==="overview"?overview():view==="invoices"?invoices():view==="guide"?guide():view==="studio"?studioView():stage===1?sourceView():stage===2?mappingView():previewView();
+ $("#main").innerHTML=view==="overview"?overview():view==="invoices"?invoices():view==="guide"?guide():view==="operations"?opsView():view==="studio"?studioView():stage===1?sourceView():stage===2?mappingView():previewView();
  if(view==="import"&&stage===1)bindDrop();
 }
 function bindDrop(){
@@ -148,4 +148,4 @@ document.addEventListener("change",ev=>{
 });
 document.addEventListener("input",ev=>{if(ev.target.id==="search"){search=ev.target.value;$("#results").innerHTML=table(state.invoices.filter(r=>JSON.stringify(r.invoice).toLowerCase().includes(search.toLowerCase())));}});
 document.querySelectorAll("[data-icon]").forEach(el=>el.innerHTML=icon(el.dataset.icon));
-refresh().then(render).catch(e=>{$("#main").textContent="Unable to load workspace: "+e.message;});
+if (!window.PRODUCTION) refresh().then(render).catch(e=>{$("#main").textContent="Unable to load workspace: "+e.message;});

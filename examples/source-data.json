@@ -1,0 +1,11 @@
+{
+  "invoice_id":"DEMO-001",
+  "issue_date":"2026-12-12",
+  "currency":"INR",
+  "seller":"Example Supplier",
+  "buyer":"Example Buyer",
+  "net":"100.00",
+  "tax":"18.00",
+  "gross":"118.00",
+  "lines":[{"id":"1","quantity":"1","net":"100.00","name":"Example service","category":"S","tax_rate":"18","price":"100.00","currency":"INR"}]
+}
